@@ -5,6 +5,43 @@
 
 OpsPulse is an autonomous SRE Incident & Support Operations application powered by **Graftcode Gateway (`gg`)**. Plain TypeScript/Node.js static methods in `backend-ops/` are hosted directly by Graftcode Gateway, which automatically discovers them and exposes a live **Model Context Protocol (`/mcp`)** server—with **zero custom MCP tool wrappers, zero REST controllers, and zero OpenAPI glue**.
 
+> 📖 **Deep-Dive Documentation:** See **[`GRAFTCODE.md`](GRAFTCODE.md)** for a dedicated breakdown of how GraftCode powers this project, including architecture diagrams, binary runtime specs, and method-to-tool mappings.
+
+---
+
+## 🚀 Quickstart & Usage Guide (How Anyone Can Run This)
+
+If you want to clone, run, and evaluate OpsPulse, follow these 3 simple steps:
+
+### 1. Prerequisites
+- **Node.js** (v18+ or v20+) — [nodejs.org](https://nodejs.org/)
+- **Graftcode Gateway CLI (`gg.exe`)**
+  - Windows (PowerShell): `iwr https://grft.dev/get | iex`
+  - Linux/macOS: `curl -fsSL https://grft.dev/get | bash`
+- **API Keys:**
+  - `GC_PROJECT_KEY` from [portal.graftcode.com](https://portal.graftcode.com/)
+  - `GEMINI_API_KEY` (Free) from [aistudio.google.com](https://aistudio.google.com/)
+  - `CLERK_PUBLISHABLE_KEY` & `CLERK_SECRET_KEY` from [dashboard.clerk.com](https://dashboard.clerk.com/)
+
+### 2. Setup & Launch (One-Command Startup)
+1. **Clone & configure environment:**
+   ```bash
+   git clone <repo-url>
+   cd "graft code"
+   cp .env.example .env
+   # Edit .env and paste your GC_PROJECT_KEY and GEMINI_API_KEY
+   ```
+2. **Launch all services:**
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\start.ps1
+   ```
+   *This automatically installs dependencies, builds TypeScript modules, starts Graftcode Gateway (`gg.exe`) on port 8080/8081, and launches the OpsPulse Web App on port 3000.*
+
+### 3. Explore the 3 Interfaces
+- **AI Command Deck (`http://localhost:3000`)**: Autonomous incident assistant powered by Gemini. Ask it to check SLA breaches, query tickets, or create P1 incidents. Watch live tool calls on the **MCP Wire** tab.
+- **Admin Console (`http://localhost:3000/admin`)**: Authenticated incident management. Click **"⚡ 1-Click Instant Demo Login"** (or use `admin@opspulse.dev` / `OpsPulseAdmin2026!`) to triage, escalate (L1 ➔ L2 ➔ L3 ➔ IC), resolve, and audit incidents.
+- **Graftcode Vision (`http://localhost:8080/GV`)**: Real-time interactive graph of discovered backend static methods, schemas, and live execution telemetry.
+
 ---
 
 ## Architecture
