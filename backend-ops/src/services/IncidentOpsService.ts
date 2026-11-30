@@ -250,7 +250,7 @@ export class IncidentOpsService {
     const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
     const rows = rowsToObjects<RawTicketRow>(
       db,
-      `SELECT * FROM tickets ${where} ORDER BY CASE severity WHEN 'P1' THEN 1 WHEN 'P2' THEN 2 WHEN 'P3' THEN 3 ELSE 4 END, created_at_iso DESC`,
+      `SELECT * FROM tickets ${where} ORDER BY created_at_iso DESC, id DESC`,
       params
     );
 

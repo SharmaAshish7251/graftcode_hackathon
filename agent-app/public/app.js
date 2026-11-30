@@ -146,12 +146,22 @@ async function loadState() {
 
 function renderTickets(tickets) {
   const list = el("ticket-list");
-  if (tickets.length === 0) {
+  if (!tickets || tickets.length === 0) {
     list.innerHTML = `<div class="empty-state muted">No incidents match the active filters.</div>`;
     return;
   }
 
-  list.innerHTML = tickets
+  // Sort most recent tickets on top (newest creation time first, or ID descending)
+  const sorted = [...tickets].sort((a, b) => {
+    const timeA = a.createdAtIso ? new Date(a.createdAtIso).getTime() : 0;
+    const timeB = b.createdAtIso ? new Date(b.createdAtIso).getTime() : 0;
+    if (timeB !== timeA) return timeB - timeA;
+    const numA = parseInt(String(a.id || "").replace(/\D/g, ""), 10) || 0;
+    const numB = parseInt(String(b.id || "").replace(/\D/g, ""), 10) || 0;
+    return numB - numA;
+  });
+
+  list.innerHTML = sorted
     .map((t) => {
       const selected = t.id === state.selectedTicketId ? "selected" : "";
       const assignee = t.assigneeEngineer ? `Assigned: ${escapeHtml(t.assigneeEngineer)}` : "Unassigned";

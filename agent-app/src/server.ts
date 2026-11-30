@@ -34,6 +34,18 @@ function sendJson(res: http.ServerResponse, status: number, payload: unknown): v
   res.end(JSON.stringify(payload));
 }
 
+function sortTicketsRecentFirst(tickets: unknown): unknown {
+  if (!Array.isArray(tickets)) return tickets;
+  return [...tickets].sort((a: Record<string, unknown>, b: Record<string, unknown>) => {
+    const timeA = a.createdAtIso ? new Date(String(a.createdAtIso)).getTime() : 0;
+    const timeB = b.createdAtIso ? new Date(String(b.createdAtIso)).getTime() : 0;
+    if (timeB !== timeA) return timeB - timeA;
+    const numA = parseInt(String(a.id || "").replace(/\D/g, ""), 10) || 0;
+    const numB = parseInt(String(b.id || "").replace(/\D/g, ""), 10) || 0;
+    return numB - numA;
+  });
+}
+
 async function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   for await (const chunk of req) {
@@ -115,7 +127,7 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, {
         ok: metricsTrace.ok && ticketsTrace.ok && slaTrace.ok && engineersTrace.ok,
         metrics: metricsTrace.result,
-        tickets: ticketsTrace.result,
+        tickets: sortTicketsRecentFirst(ticketsTrace.result),
         slaReport: slaTrace.result,
         engineers: engineersTrace.result,
         traces: [metricsTrace, ticketsTrace, slaTrace, engineersTrace],
@@ -190,7 +202,7 @@ const server = http.createServer(async (req, res) => {
           ok: metricsTrace.ok && ticketsTrace.ok && slaTrace.ok && engineersTrace.ok,
           admin: auth.admin,
           metrics: metricsTrace.result,
-          tickets: ticketsTrace.result,
+          tickets: sortTicketsRecentFirst(ticketsTrace.result),
           slaReport: slaTrace.result,
           engineers: engineersTrace.result,
           auditEvents: auditTrace.result || [],

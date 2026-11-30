@@ -178,6 +178,16 @@ function renderTicketsTable() {
     return true;
   });
 
+  // Always show the most recently created tickets on top
+  filtered.sort((a, b) => {
+    const timeA = a.createdAtIso ? new Date(a.createdAtIso).getTime() : 0;
+    const timeB = b.createdAtIso ? new Date(b.createdAtIso).getTime() : 0;
+    if (timeB !== timeA) return timeB - timeA;
+    const numA = parseInt(String(a.id || "").replace(/\D/g, ""), 10) || 0;
+    const numB = parseInt(String(b.id || "").replace(/\D/g, ""), 10) || 0;
+    return numB - numA;
+  });
+
   const tbody = el("tickets-tbody");
   if (filtered.length === 0) {
     tbody.innerHTML = `<tr><td colspan="8" class="muted text-center" style="padding: 32px 16px;">No matching incidents found.</td></tr>`;
