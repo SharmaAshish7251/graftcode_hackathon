@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpsPulse Admin Dashboard — Clerk Authenticated</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin.css" />
+</head>
+<body>
+  <!-- Auth Gate (shown until Clerk session is authenticated) -->
+  <section id="auth-gate" class="auth-gate">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark">OP</div>
+        <div>
+          <h1>OpsPulse Admin Dashboard</h1>
+          <p class="muted">Authenticated ticket &amp; SLA administration via Clerk + Graftcode MCP</p>
+        </div>
+      </div>
+
+      <div id="clerk-setup-missing" class="setup-box hidden">
+        <h3>Clerk Keys Required</h3>
+        <p>To enable real authentication for <code>/admin</code>, add your Clerk API keys from <a href="https://dashboard.clerk.com" target="_blank" rel="noreferrer">dashboard.clerk.com</a> to <code>.env</code> and restart <code>agent-app</code>:</p>
+        <pre class="mono">CLERK_PUBLISHABLE_KEY=pk_test_...
+CLERK_SECRET_KEY=sk_test_...
+# Optional: restrict to specific admin emails
+ADMIN_ALLOWED_EMAILS=you@example.com</pre>
+        <p class="muted">All <code>/api/admin/*</code> endpoints enforce server-side Clerk token verification and currently reject unauthenticated requests with <code>401</code>/<code>503</code>.</p>
+      </div>
+
+      <div id="clerk-auth-error" class="error-box hidden"></div>
+      <div id="clerk-sign-in" class="clerk-mount"></div>
+
+      <!-- Demo / Evaluator Admin Credentials Card -->
+      <div id="demo-credentials-card" class="demo-card">
+        <div class="demo-card-head">
+          <div class="demo-badge">
+            <span class="live-dot"></span>
+            <strong>Evaluation Admin Account</strong>
+          </div>
+          <span class="demo-status-pill">Pre-Verified in Clerk</span>
+        </div>
+        <p class="demo-desc">Use these credentials below to log in immediately without OTP or email confirmation:</p>
+        
+        <div class="demo-fields-list">
+          <div class="demo-field-row">
+            <div class="demo-field-meta">
+              <span class="demo-field-label">Step 1 &middot; Admin Email</span>
+            </div>
+            <div class="demo-copy-group">
+              <input type="text" id="demo-email-val" class="mono demo-input" value="admin@opspulse.dev" readonly />
+              <button type="button" class="btn-fill" id="btn-fill-email" title="Auto-fill into Clerk Email field">
+                <span class="fill-icon">⚡</span>
+                <span class="fill-lbl">Auto-Fill</span>
+              </button>
+              <button type="button" class="btn-copy" id="btn-copy-email" data-target="demo-email-val" title="Copy Email to Clipboard">
+                <span class="copy-icon">⎘</span>
+                <span class="copy-lbl">Copy</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="demo-field-row">
+            <div class="demo-field-meta">
+              <span class="demo-field-label">Step 2 &middot; Password</span>
+            </div>
+            <div class="demo-copy-group">
+              <input type="text" id="demo-pass-val" class="mono demo-input" value="OpsPulseAdmin2026!" readonly />
+              <button type="button" class="btn-fill" id="btn-fill-pass" title="Auto-fill into Clerk Password field">
+                <span class="fill-icon">⚡</span>
+                <span class="fill-lbl">Auto-Fill</span>
+              </button>
+              <button type="button" class="btn-copy" id="btn-copy-pass" data-target="demo-pass-val" title="Copy Password to Clipboard">
+                <span class="copy-icon">⎘</span>
+                <span class="copy-lbl">Copy</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-footer-tip">
+          <span class="tip-icon">ℹ</span>
+          <span>Click <strong>⚡ Auto-Fill</strong> or <strong>Copy</strong>: enter email &rarr; click <em>Continue</em> &rarr; enter password &rarr; immediate Admin access.</span>
+        </div>
+      </div>
+
+      <div class="auth-footer">
+        <a href="/" class="link-back">&larr; Return to AI Command Deck</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Authenticated Admin Shell -->
+  <div id="admin-shell" class="admin-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark">OP</div>
+        <div>
+          <strong>OpsPulse</strong>
+          <span>Admin Console</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Admin sections">
+        <button class="side-link active" data-section="overview" type="button">Overview</button>
+        <button class="side-link" data-section="tickets" type="button">All Tickets</button>
+        <button class="side-link" data-section="sla" type="button">SLA Monitor</button>
+        <button class="side-link" data-section="engineers" type="button">On-Call Engineers</button>
+        <button class="side-link" data-section="audit" type="button">Audit Trail</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="/" class="side-back">&larr; AI Command Deck</a>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="admin-topbar">
+        <div>
+          <h2 id="section-title">Overview</h2>
+          <p class="muted">Protected by Clerk · Executed through Graftcode Gateway <code>/mcp</code></p>
+        </div>
+        <div class="topbar-actions">
+          <span id="admin-mcp-pill" class="pill pill-ok">MCP Connected</span>
+          <button id="admin-refresh-btn" class="btn btn-secondary" type="button">Refresh</button>
+          <button id="admin-create-btn" class="btn btn-primary" type="button">+ New Ticket</button>
+          <div class="clerk-user-wrap">
+            <span id="admin-user-label" class="muted"></span>
+            <div id="clerk-user-button"></div>
+          </div>
+        </div>
+      </header>
+
+      <div id="admin-toast" class="toast hidden"></div>
+
+      <div class="content-body">
+        <!-- SECTION: Overview -->
+        <section id="section-overview" class="admin-section active">
+          <div class="kpi-grid">
+            <article class="kpi-card"><span>Total Tickets</span><strong id="ov-total">—</strong></article>
+            <article class="kpi-card"><span>Active P1</span><strong id="ov-p1" class="text-crimson">—</strong></article>
+            <article class="kpi-card"><span>SLA Breached</span><strong id="ov-breached" class="text-crimson">—</strong></article>
+            <article class="kpi-card"><span>SLA At Risk</span><strong id="ov-risk" class="text-amber">—</strong></article>
+            <article class="kpi-card"><span>Escalated</span><strong id="ov-escalated">—</strong></article>
+            <article class="kpi-card"><span>Avg MTTR</span><strong id="ov-mttr" class="text-emerald">—</strong></article>
+          </div>
+
+          <div class="overview-grid">
+            <div class="panel">
+              <h3>Severity &amp; Status Breakdown</h3>
+              <div id="breakdown-bars" class="breakdown-bars"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <h3>Immediate Attention (SLA Breached / At Risk)</h3>
+                <button id="ov-bulk-escalate" class="btn btn-warn btn-xs" type="button">Escalate Breached to IC</button>
+              </div>
+              <div id="ov-sla-list" class="mini-list"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Recent Audit Events</h3>
+            <div id="ov-audit-list" class="audit-list"></div>
+          </div>
+        </section>
+
+        <!-- SECTION: All Tickets -->
+        <section id="section-tickets" class="admin-section">
+          <div class="panel">
+            <div class="toolbar">
+              <input id="ticket-search" type="search" placeholder="Search ticket ID, title, service, assignee, reporter..." />
+              <select id="ticket-status-filter">
+                <option value="all">All statuses</option>
+                <option value="open">Open</option>
+                <option value="investigating">Investigating</option>
+                <option value="escalated">Escalated</option>
+                <option value="resolved">Resolved</option>
+              </select>
+              <select id="ticket-severity-filter">
+                <option value="all">All severities</option>
+                <option value="P1">P1</option>
+                <option value="P2">P2</option>
+                <option value="P3">P3</option>
+                <option value="P4">P4</option>
+              </select>
+              <button id="tickets-bulk-escalate" class="btn btn-warn" type="button">Escalate All Breached</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Incident &amp; Service</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>SLA</th>
+                    <th>Tier</th>
+                    <th>Assignee</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="tickets-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: SLA Monitor -->
+        <section id="section-sla" class="admin-section">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Active SLA Watchlist</h3>
+                <p class="muted">Real-time SLA remaining calculation across all open, investigating, and escalated incidents</p>
+              </div>
+              <button id="sla-bulk-escalate" class="btn btn-warn" type="button">Escalate Breached to IC</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Ticket</th>
+                    <th>Title</th>
+                    <th>Service</th>
+                    <th>Severity</th>
+                    <th>Tier</th>
+                    <th>Assignee</th>
+                    <th>SLA State</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="sla-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: On-Call Engineers -->
+        <section id="section-engineers" class="admin-section">
+          <div id="engineers-grid" class="engineers-grid"></div>
+        </section>
+
+        <!-- SECTION: Audit Trail -->
+        <section id="section-audit" class="admin-section">
+          <div class="panel">
+            <h3>Global Audit Log</h3>
+            <div id="full-audit-list" class="audit-list"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Ticket Modal -->
+  <dialog id="create-modal" class="modal">
+    <form id="create-form" class="modal-card">
+      <div class="modal-head">
+        <h3>Create Incident Ticket</h3>
+        <button type="button" class="icon-btn" data-close="create-modal">&times;</button>
+      </div>
+      <label>Title <input name="title" required placeholder="e.g. Checkout API returning 502s" /></label>
+      <label>Service <input name="serviceName" required placeholder="e.g. checkout, auth, postgres, billing" /></label>
+      <div class="modal-grid">
+        <label>Severity
+          <select name="requestedSeverity">
+            <option value="P1">P1 (15m SLA)</option>
+            <option value="P2" selected>P2 (60m SLA)</option>
+            <option value="P3">P3 (240m SLA)</option>
+            <option value="P4">P4 (1440m SLA)</option>
+          </select>
+        </label>
+        <label>Reporter Email <input name="reporterEmail" type="email" value="admin@ops.local" required /></label>
+      </div>
+      <label>Description <textarea name="description" rows="3" required></textarea></label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-close="create-modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Ticket</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Edit Ticket Modal -->
+  <dialog id="edit-modal" class="modal">
+    <form id="edit-form" class="modal-card">
+      <div class="modal-head">
+        <h3>Edit Ticket <span id="edit-id-label" class="mono"></span></h3>
+        <button type="button" class="icon-btn" data-close="edit-modal">&times;</button>
+      </div>
+      <input type="hidden" name="ticketId" />
+      <label>Title <input name="title" required /></label>
+      <label>Service <input name="serviceName" required /></label>
+      <div class="modal-grid">
+        <label>Severity
+          <select name="severity">
+            <option value="P1">P1 (15m)</option>
+            <option value="P2">P2 (60m)</option>
+            <option value="P3">P3 (240m)</option>
+            <option value="P4">P4 (1440m)</option>
+          </select>
+        </label>
+        <label>Status
+          <select name="status">
+            <option value="open">Open</option>
+            <option value="investigating">Investigating</option>
+            <option value="escalated">Escalated</option>
+            <option value="resolved">Resolved</option>
+          </select>
+        </label>
+      </div>
+      <div class="modal-grid">
+        <label>Escalation Tier
+          <select name="escalationTier">
+            <option value="L1">L1</option>
+            <option value="L2">L2</option>
+            <option value="L3">L3</option>
+            <option value="IC">IC</option>
+          </select>
+        </label>
+        <label>Assignee Engineer
+          <select name="assigneeEngineer" id="edit-assignee"></select>
+        </label>
+      </div>
+      <label>Description <textarea name="description" rows="3" required></textarea></label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-close="edit-modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Resolve Ticket Modal -->
+  <dialog id="resolve-modal" class="modal">
+    <form id="resolve-form" class="modal-card">
+      <div class="modal-head">
+        <h3>Resolve Ticket <span id="resolve-id-label" class="mono"></span></h3>
+        <button type="button" class="icon-btn" data-close="resolve-modal">&times;</button>
+      </div>
+      <input type="hidden" name="ticketId" />
+      <label>Root Cause <input name="rootCause" required placeholder="Confirmed root cause" /></label>
+      <label>Resolution Summary <textarea name="resolutionSummary" rows="3" required placeholder="Mitigation steps and verification"></textarea></label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-close="resolve-modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Mark Resolved</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/admin.js"></script>
+</body>
+</html>

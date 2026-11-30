@@ -1,0 +1,32 @@
+# Environment variables & secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+key.txt
+
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+.next/
+
+# Databases & logs
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local binaries & runtime cache
+gg.exe
+.graftcode/
+.clerk/
+
+
+

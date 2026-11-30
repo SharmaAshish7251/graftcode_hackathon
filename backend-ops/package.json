@@ -1,0 +1,19 @@
+{
+  "name": "ops-incident-service",
+  "version": "1.0.0",
+  "description": "AI Incident & Support Ops backend exposed via Graftcode Gateway MCP",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "clean": "node -e \"require('fs').rmSync('dist', {recursive: true, force: true})\""
+  },
+  "dependencies": {
+    "sql.js": "^1.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/sql.js": "^1.4.9",
+    "typescript": "^5.7.2"
+  }
+}

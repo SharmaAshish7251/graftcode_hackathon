@@ -1,0 +1,36 @@
+Track 1: AI Agents & MCP — Problem Statement PS11
+Problem Statement:
+Build an AI-powered application or autonomous agent that interacts with backend services through Graftcode, exposing backend methods directly as MCP (Model Context Protocol) endpoints without writing custom tool wrappers or API glue code.
+
+How to Build It (Step-by-Step):
+
+Set Up Account & Keys: Sign up on the Graftcode Portal and generate your unique Project Keys.
+Write Your Backend Service: Build a class or module with public static methods (in Python, JavaScript/TypeScript, .NET, Java, PHP, or Ruby) containing your core business logic (e.g., querying records, booking actions, creating tickets, or managing workflows).
+Expose via Graftcode Gateway: Run your module on Graftcode Gateway (gg)—it automatically inspects your public methods and generates a live MCP endpoint (/mcp) out of the box.
+Connect Your AI Agent: Open the Graftcode Vision portal, copy the generated MCP server configuration, and connect it to your LLM agent or MCP client (such as OpenAI Agents SDK, Claude, LangGraph, Mastra, or Cursor) so the agent can call your backend functions directly.
+Test End-to-End Agent Actions: Prompt your agent with real tasks and verify that it discovers and invokes your backend methods reliably.
+Secure & Push to GitHub: Store your Project Keys in .env (never commit them), push the complete codebase to a public GitHub repository, and document your MCP architecture in the README.md.
+Track 2: Microservices & Distributed Systems — Problem Statement PS21
+Problem Statement:
+Build a multi-service application that connects frontends to backends (FE-BE) and backend services to each other (BE-BE) using Graftcode—eliminating manual REST/GraphQL APIs, DTOs, client SDKs, and integration layers.
+
+How to Build It (Step-by-Step):
+
+Set Up Account & Keys: Register on the Graftcode Portal and generate your Project Keys.
+Design & Write Your Backend Services: Create two or more independent backend services (e.g., Auth/User Service + Orders/Analytics Service) in any supported language. Write standard classes and public methods—skip manual HTTP routes, controllers, and API schemas.
+Host Services on Graftcode Gateway: Run your backend services on Graftcode Gateway (gg) to expose their public methods automatically.
+Install Strongly-Typed Grafts: In your frontend (e.g., React, Next.js, Vue) for FE-BE communication, and in any backend service calling another backend for BE-BE communication, install the auto-generated Graft package using your standard package manager (npm, pip, NuGet, or Maven).
+Configure & Call Remote Methods Like Local Functions: Point GraftConfig to your Gateway WebSocket endpoint and invoke remote backend methods directly with full type safety and autocomplete—no manual fetch/axios calls, HTTP routing, or serialization required.
+Secure & Push to GitHub: Keep your Project Keys hidden via environment variables (.env), push your code to a public GitHub repository, and write a README.md detailing setup steps and how Graftcode connects your services.
+Track 3: Application Modernization — Problem Statement PS31
+Problem Statement:
+Take an existing monolithic application or legacy architecture and refactor it into modular microservices using Graftcode—allowing modules to move from in-process execution to remote services through configuration rather than code rewrites.
+
+How to Build It (Step-by-Step):
+
+Set Up Account & Keys: Create an account on the Graftcode Portal and generate your Project Keys.
+Identify & Isolate Modules: Pick a tightly coupled module inside an existing monolith (e.g., billing, notifications, inventory, or analytics) and refactor its operations into clean public methods.
+Graft the Module: Run the extracted module on Graftcode Gateway (gg) and replace direct internal calls inside the main application with its auto-generated Graft dependency.
+Demonstrate Zero-Rewrite Switching: Show how changing GraftConfig switches execution seamlessly between in-process mode and remote microservice mode—without changing business logic or writing new REST/gRPC endpoints.
+Document Before-and-After Flow: Highlight the architectural transition from tightly coupled monolith calls to Graft-powered modular execution.
+Secure & Push to GitHub: Store keys safely in .env, upload the full project to a public GitHub repository, and explain the before-and-after modernization flow in your README.md.

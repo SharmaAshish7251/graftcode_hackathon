@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpsPulse — AI Incident &amp; Support Ops Commander (Graftcode MCP)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">OP</div>
+      <div>
+        <h1>OpsPulse Command</h1>
+        <p class="subtitle">Track 1 · PS11 · Autonomous Incident Ops via Graftcode <code>/mcp</code></p>
+      </div>
+    </div>
+
+    <div class="telemetry-pills">
+      <span id="mcp-pill" class="pill pill-neutral">MCP: Checking...</span>
+      <span id="tools-pill" class="pill pill-neutral">0 Tools Discovered</span>
+      <span id="gemini-pill" class="pill pill-neutral">Gemini: Checking...</span>
+      <a href="/admin" class="btn btn-secondary" style="text-decoration:none;">Admin Dashboard</a>
+      <button id="refresh-btn" class="btn btn-secondary" type="button">Refresh</button>
+      <button id="new-ticket-btn" class="btn btn-primary" type="button">+ New Ticket</button>
+    </div>
+  </header>
+
+  <section class="kpi-strip" aria-label="Operational metrics">
+    <article class="kpi-card">
+      <span class="kpi-label">Active P1</span>
+      <strong id="kpi-p1" class="kpi-value kpi-crimson">—</strong>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">SLA Breached</span>
+      <strong id="kpi-breached" class="kpi-value kpi-crimson">—</strong>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">SLA At Risk</span>
+      <strong id="kpi-risk" class="kpi-value kpi-amber">—</strong>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">Open / Investigating</span>
+      <strong id="kpi-active" class="kpi-value">—</strong>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">Escalated</span>
+      <strong id="kpi-escalated" class="kpi-value">—</strong>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">Avg MTTR</span>
+      <strong id="kpi-mttr" class="kpi-value kpi-emerald">—</strong>
+    </article>
+  </section>
+
+  <!-- VIEW 1: Command Deck -->
+  <main id="view-command" class="workspace view-pane active">
+    <section class="column-left">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Incident Queue</h2>
+            <p class="panel-note">Live state retrieved through Graftcode Gateway <code>/mcp</code></p>
+          </div>
+          <div class="filters">
+            <select id="filter-status" aria-label="Filter by status">
+              <option value="all">All statuses</option>
+              <option value="open">Open</option>
+              <option value="investigating">Investigating</option>
+              <option value="escalated">Escalated</option>
+              <option value="resolved">Resolved</option>
+            </select>
+            <select id="filter-severity" aria-label="Filter by severity">
+              <option value="all">All severities</option>
+              <option value="P1">P1</option>
+              <option value="P2">P2</option>
+              <option value="P3">P3</option>
+              <option value="P4">P4</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="ticket-list" class="ticket-list">
+          <div class="empty-state">Loading incidents from Graftcode MCP...</div>
+        </div>
+      </div>
+
+      <div class="split-lower">
+        <div class="panel" id="detail-panel">
+          <div class="panel-header">
+            <h2>Ticket Timeline &amp; Details</h2>
+            <span id="detail-id-badge" class="mono muted">Select a ticket</span>
+          </div>
+          <div id="ticket-detail" class="ticket-detail">
+            <p class="muted">Click any incident above to inspect its SLA countdown, root cause, and full audit trail.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>On-Call Roster</h2>
+            <span class="muted">Specialty &amp; load</span>
+          </div>
+          <div id="engineer-list" class="engineer-list">
+            <p class="muted">Loading engineers...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="column-right">
+      <div class="panel agent-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Gemini MCP Agent</h2>
+            <p class="panel-note">Create tickets &amp; query status · Status updates managed by Admin at <code>/admin</code></p>
+          </div>
+          <div class="tab-switch" role="tablist">
+            <button class="tab-btn active" data-tab="chat" type="button">Agent Chat</button>
+            <button class="tab-btn" data-tab="wire" type="button">MCP Wire (<span id="wire-count">0</span>)</button>
+          </div>
+        </div>
+
+        <div id="gemini-warning" class="alert-banner hidden">
+          <strong>Gemini key missing:</strong> Set <code>GEMINI_API_KEY</code> in <code>.env</code> and restart <code>agent-app</code> to enable autonomous AI chat. You can still test all discovered MCP tools directly in the <strong>MCP Wire</strong> tab.
+        </div>
+
+        <div id="tab-chat" class="tab-pane active">
+          <div class="prompt-chips">
+            <button class="chip" type="button" data-prompt="Check all SLA breaches and summarize active incident status.">Check SLA breaches</button>
+            <button class="chip" type="button" data-prompt="What is the current status, assignee, and SLA deadline of ticket INC-1001?">Status of INC-1001</button>
+            <button class="chip" type="button" data-prompt="Create a P1 incident for 'Database connection pool exhausted on orders-db' reported by alerts@ops.local for service postgres.">Create P1 incident</button>
+            <button class="chip" type="button" data-prompt="List all on-call engineers and who is currently handling database issues.">On-call engineer lookup</button>
+          </div>
+
+          <div id="chat-messages" class="chat-messages">
+            <div class="msg msg-assistant">
+              <div class="msg-meta">OpsPulse Agent · Connected to Graftcode MCP</div>
+              <div class="msg-body">Ready. I can create new incident tickets and query live ticket statuses, SLAs, and engineer rosters. (Note: Status updates like In Progress, Escalated, or Resolved are restricted to authenticated Admins at /admin).</div>
+            </div>
+          </div>
+
+          <form id="chat-form" class="chat-form">
+            <input id="chat-input" type="text" placeholder="Tell the agent what to investigate or execute..." autocomplete="off" />
+            <button id="chat-send-btn" class="btn btn-primary" type="submit">Run Agent</button>
+          </form>
+        </div>
+
+        <div id="tab-wire" class="tab-pane">
+          <div class="wire-section">
+            <h3>Discovered MCP Tools (<code>tools/list</code>)</h3>
+            <div id="discovered-tools" class="discovered-tools"></div>
+          </div>
+          <div class="wire-section">
+            <h3>Direct MCP Tool Runner</h3>
+            <div class="runner-row">
+              <select id="runner-tool"></select>
+              <button id="runner-exec" class="btn btn-primary" type="button">Execute Tool</button>
+            </div>
+            <textarea id="runner-args" class="mono" rows="3" placeholder='{"statusFilter":"all","severityFilter":"all"}'></textarea>
+          </div>
+          <div class="wire-section">
+            <h3>Recent MCP Call Trace</h3>
+            <div id="wire-log" class="wire-log">
+              <p class="muted">No tool calls recorded yet.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- New Ticket Modal -->
+  <dialog id="new-ticket-modal" class="modal">
+    <form id="new-ticket-form" class="modal-card">
+      <div class="modal-head">
+        <h3>Create Incident via MCP (<code>createTicket</code>)</h3>
+        <button id="close-modal-btn" type="button" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <label>Title <input name="title" required placeholder="e.g. Payment webhook timeouts in US-East" /></label>
+      <label>Service <input name="serviceName" required placeholder="e.g. checkout, auth, postgres, billing" /></label>
+      <label>Severity
+        <select name="requestedSeverity">
+          <option value="P1">P1 (15m SLA)</option>
+          <option value="P2" selected>P2 (60m SLA)</option>
+          <option value="P3">P3 (240m SLA)</option>
+          <option value="P4">P4 (1440m SLA)</option>
+        </select>
+      </label>
+      <label>Reporter Email <input name="reporterEmail" type="email" value="oncall@ops.local" required /></label>
+      <label>Description <textarea name="description" rows="3" required placeholder="Observed symptoms and impact..."></textarea></label>
+      <div class="modal-actions">
+        <button id="cancel-modal-btn" type="button" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Ticket</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Admin Edit Ticket Modal -->
+  <dialog id="edit-ticket-modal" class="modal">
+    <form id="edit-ticket-form" class="modal-card">
+      <div class="modal-head">
+        <h3>Edit Ticket <span id="edit-ticket-id-label" class="mono"></span></h3>
+        <button id="close-edit-btn" type="button" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <input type="hidden" name="ticketId" />
+      <label>Title <input name="title" required /></label>
+      <label>Service <input name="serviceName" required /></label>
+      <div class="modal-grid">
+        <label>Severity
+          <select name="severity">
+            <option value="P1">P1 (15m)</option>
+            <option value="P2">P2 (60m)</option>
+            <option value="P3">P3 (240m)</option>
+            <option value="P4">P4 (1440m)</option>
+          </select>
+        </label>
+        <label>Status
+          <select name="status">
+            <option value="open">Open</option>
+            <option value="investigating">Investigating</option>
+            <option value="escalated">Escalated</option>
+            <option value="resolved">Resolved</option>
+          </select>
+        </label>
+      </div>
+      <div class="modal-grid">
+        <label>Escalation Tier
+          <select name="escalationTier">
+            <option value="L1">L1</option>
+            <option value="L2">L2</option>
+            <option value="L3">L3</option>
+            <option value="IC">IC (Incident Commander)</option>
+          </select>
+        </label>
+        <label>Assignee Engineer
+          <select name="assigneeEngineer" id="edit-assignee-select"></select>
+        </label>
+      </div>
+      <label>Description <textarea name="description" rows="3" required></textarea></label>
+      <div class="modal-actions">
+        <button id="cancel-edit-btn" type="button" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Resolve Ticket Modal -->
+  <dialog id="resolve-ticket-modal" class="modal">
+    <form id="resolve-ticket-form" class="modal-card">
+      <div class="modal-head">
+        <h3>Resolve Ticket <span id="resolve-ticket-id-label" class="mono"></span></h3>
+        <button id="close-resolve-btn" type="button" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <input type="hidden" name="ticketId" />
+      <label>Root Cause <input name="rootCause" required placeholder="e.g. Expired TLS cert on upstream webhook proxy" /></label>
+      <label>Resolution Summary <textarea name="resolutionSummary" rows="3" required placeholder="Steps taken to mitigate and verify recovery..."></textarea></label>
+      <div class="modal-actions">
+        <button id="cancel-resolve-btn" type="button" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Mark Resolved</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "opspulse-incident-service": {
+      "url": "http://localhost:8080/mcp"
+    }
+  }
+}
