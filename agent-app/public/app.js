@@ -283,31 +283,45 @@ function appendChatMessage(role, text, toolTraces = []) {
 async function sendChatPrompt(message) {
   const input = el("chat-input");
   const sendBtn = el("chat-send-btn");
-  if (!message.trim()) return;
+  if (!message || !message.trim()) return;
 
-  appendChatMessage("user", message);
+  const promptText = message.trim();
+  appendChatMessage("user", promptText);
   input.value = "";
+  input.disabled = true;
   sendBtn.disabled = true;
-  sendBtn.textContent = "Running...";
+  sendBtn.innerHTML = `<span class="btn-spinner"></span> Running...`;
 
   const box = el("chat-messages");
   const thinkingNode = document.createElement("div");
   thinkingNode.id = "agent-thinking-indicator";
-  thinkingNode.className = "msg msg-assistant";
+  thinkingNode.className = "msg msg-assistant thinking-msg";
   thinkingNode.innerHTML = `
     <div class="msg-meta">OpsPulse Agent</div>
-    <div class="msg-body muted">Analyzing query and coordinating with Graftcode MCP...</div>
+    <div class="thinking-bubble">
+      <span class="typing-dot"></span>
+      <span class="typing-dot"></span>
+      <span class="typing-dot"></span>
+      <span class="thinking-text">Analyzing query with Graftcode MCP...</span>
+    </div>
   `;
   box.appendChild(thinkingNode);
   box.scrollTop = box.scrollHeight;
+
+  const abortController = new AbortController();
+  const timeoutId = setTimeout(() => {
+    abortController.abort();
+  }, 25000);
 
   try {
     const res = await fetchJson("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message, history: state.chatHistory }),
+      body: JSON.stringify({ message: promptText, history: state.chatHistory }),
+      signal: abortController.signal,
     });
 
+    clearTimeout(timeoutId);
     thinkingNode.remove();
 
     if (!res.ok) {
@@ -317,14 +331,24 @@ async function sendChatPrompt(message) {
 
     appendChatMessage("assistant", res.reply, res.toolTraces || []);
     appendWireTraces(res.toolTraces || []);
-    state.chatHistory.push({ role: "user", text: message }, { role: "assistant", text: res.reply });
+    state.chatHistory.push({ role: "user", text: promptText }, { role: "assistant", text: res.reply });
     await loadState();
   } catch (err) {
+    clearTimeout(timeoutId);
     thinkingNode?.remove();
-    appendChatMessage("assistant", `Error: ${err.message}`);
+    if (err.name === "AbortError") {
+      appendChatMessage("assistant", "⚠️ Agent query timed out after 25s. The model was busy or delayed. Please try again.");
+    } else {
+      appendChatMessage("assistant", `⚠️ Error: ${err.message}`);
+    }
   } finally {
+    clearTimeout(timeoutId);
+    if (thinkingNode.parentNode) {
+      thinkingNode.remove();
+    }
     sendBtn.disabled = false;
-    sendBtn.textContent = "Run Agent";
+    sendBtn.innerHTML = "Run Agent";
+    input.disabled = false;
     input.focus();
   }
 }

@@ -152,6 +152,17 @@ function renderOverview() {
     : `<p class="muted">All active tickets are within healthy SLA windows.</p>`;
 }
 
+function formatStatus(status) {
+  const map = {
+    open: { label: "Open", icon: "●", cls: "status-open" },
+    investigating: { label: "Investigating", icon: "●", cls: "status-investigating" },
+    escalated: { label: "Escalated", icon: "▲", cls: "status-escalated" },
+    resolved: { label: "Resolved", icon: "✓", cls: "status-resolved" },
+  };
+  const s = map[status] || { label: status, icon: "●", cls: "status-open" };
+  return `<span class="badge ${s.cls}"><span class="status-dot-icon">${s.icon}</span> ${escapeHtml(s.label)}</span>`;
+}
+
 function renderTicketsTable() {
   const search = el("ticket-search").value.trim().toLowerCase();
   const statusF = el("ticket-status-filter").value;
@@ -169,7 +180,7 @@ function renderTicketsTable() {
 
   const tbody = el("tickets-tbody");
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="8" class="muted">No matching tickets found.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" class="muted text-center" style="padding: 32px 16px;">No matching incidents found.</td></tr>`;
     return;
   }
 
@@ -178,22 +189,32 @@ function renderTicketsTable() {
       const resolved = t.status === "resolved";
       return `
         <tr>
-          <td class="mono"><strong>${escapeHtml(t.id)}</strong></td>
-          <td>
-            <strong>${escapeHtml(t.title)}</strong>
-            <div class="muted">service: ${escapeHtml(t.serviceName)} · reporter: ${escapeHtml(t.reporterEmail)}</div>
+          <td class="col-id mono"><span class="id-badge">${escapeHtml(t.id)}</span></td>
+          <td class="col-incident">
+            <div class="incident-title">${escapeHtml(t.title)}</div>
+            <div class="incident-meta">
+              <span class="meta-pill meta-service-pill">
+                <span class="meta-k">service:</span>
+                <strong class="meta-v mono">${escapeHtml(t.serviceName)}</strong>
+              </span>
+              <span class="meta-sep">&middot;</span>
+              <span class="meta-pill meta-reporter-pill">
+                <span class="meta-k">reporter:</span>
+                <span class="meta-v">${escapeHtml(t.reporterEmail)}</span>
+              </span>
+            </div>
           </td>
-          <td><span class="badge sev-${escapeHtml(t.severity)}">${escapeHtml(t.severity)}</span></td>
-          <td><strong>${escapeHtml(t.status)}</strong></td>
-          <td><span class="badge sla-${escapeHtml(t.slaState)}">${escapeHtml(formatSla(t))}</span></td>
-          <td class="mono">${escapeHtml(t.escalationTier)}</td>
-          <td>${t.assigneeEngineer ? escapeHtml(t.assigneeEngineer) : '<span class="muted">Unassigned</span>'}</td>
-          <td>
+          <td class="col-sev"><span class="badge sev-${escapeHtml(t.severity)}">${escapeHtml(t.severity)}</span></td>
+          <td class="col-status">${formatStatus(t.status)}</td>
+          <td class="col-sla"><span class="badge sla-${escapeHtml(t.slaState)}">${escapeHtml(formatSla(t))}</span></td>
+          <td class="col-tier"><span class="tier-pill mono">${escapeHtml(t.escalationTier)}</span></td>
+          <td class="col-assignee">${t.assigneeEngineer ? `<span class="assignee-pill">${escapeHtml(t.assigneeEngineer)}</span>` : '<span class="muted">Unassigned</span>'}</td>
+          <td class="col-actions">
             <div class="row-actions">
-              <button class="btn btn-secondary btn-xs act-edit" data-id="${escapeHtml(t.id)}" type="button">Edit</button>
-              ${!resolved ? `<button class="btn btn-warn btn-xs act-escalate" data-id="${escapeHtml(t.id)}" type="button">Escalate</button>` : ""}
-              ${!resolved ? `<button class="btn btn-primary btn-xs act-resolve" data-id="${escapeHtml(t.id)}" type="button">Resolve</button>` : ""}
-              <button class="btn btn-danger btn-xs act-delete" data-id="${escapeHtml(t.id)}" type="button">Delete</button>
+              <button class="btn btn-secondary btn-xs act-edit" data-id="${escapeHtml(t.id)}" type="button" title="Edit Ticket">Edit</button>
+              ${!resolved ? `<button class="btn btn-warn btn-xs act-escalate" data-id="${escapeHtml(t.id)}" type="button" title="Escalate to higher tier">Escalate</button>` : ""}
+              ${!resolved ? `<button class="btn btn-primary btn-xs act-resolve" data-id="${escapeHtml(t.id)}" type="button" title="Resolve incident">Resolve</button>` : ""}
+              <button class="btn btn-danger btn-xs act-delete" data-id="${escapeHtml(t.id)}" type="button" title="Delete ticket">Delete</button>
             </div>
           </td>
         </tr>
@@ -211,7 +232,7 @@ function renderSlaTable() {
   const items = adminState.slaReport?.items || [];
   const tbody = el("sla-tbody");
   if (items.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="8" class="muted">No active incidents.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" class="muted text-center" style="padding: 32px 16px;">No active incidents.</td></tr>`;
     return;
   }
 
@@ -219,14 +240,14 @@ function renderSlaTable() {
     .map(
       (i) => `
       <tr>
-        <td class="mono"><strong>${escapeHtml(i.ticketId)}</strong></td>
-        <td>${escapeHtml(i.title)}</td>
-        <td>${escapeHtml(i.serviceName)}</td>
-        <td><span class="badge sev-${escapeHtml(i.severity)}">${escapeHtml(i.severity)}</span></td>
-        <td class="mono">${escapeHtml(i.escalationTier)}</td>
-        <td>${i.assigneeEngineer ? escapeHtml(i.assigneeEngineer) : '<span class="muted">Unassigned</span>'}</td>
-        <td><span class="badge sla-${escapeHtml(i.slaState)}">${i.slaRemainingMinutes < 0 ? `BREACHED ${Math.abs(i.slaRemainingMinutes)}m` : `${i.slaRemainingMinutes}m left (${i.slaState})`}</span></td>
-        <td><button class="btn btn-warn btn-xs sla-esc-btn" data-id="${escapeHtml(i.ticketId)}" type="button">Escalate</button></td>
+        <td class="col-id mono"><span class="id-badge">${escapeHtml(i.ticketId)}</span></td>
+        <td class="col-incident"><strong>${escapeHtml(i.title)}</strong></td>
+        <td><span class="mono">${escapeHtml(i.serviceName)}</span></td>
+        <td class="col-sev"><span class="badge sev-${escapeHtml(i.severity)}">${escapeHtml(i.severity)}</span></td>
+        <td class="col-tier"><span class="tier-pill mono">${escapeHtml(i.escalationTier)}</span></td>
+        <td class="col-assignee">${i.assigneeEngineer ? `<span class="assignee-pill">${escapeHtml(i.assigneeEngineer)}</span>` : '<span class="muted">Unassigned</span>'}</td>
+        <td class="col-sla"><span class="badge sla-${escapeHtml(i.slaState)}">${i.slaRemainingMinutes < 0 ? `BREACHED ${Math.abs(i.slaRemainingMinutes)}m ago` : `${i.slaRemainingMinutes}m left (${i.slaState})`}</span></td>
+        <td class="col-actions"><button class="btn btn-warn btn-xs sla-esc-btn" data-id="${escapeHtml(i.ticketId)}" type="button">Escalate</button></td>
       </tr>
     `
     )
@@ -600,7 +621,84 @@ function setupAutoFillButtons() {
   }
 }
 
+function setupOneClickDemoLogin() {
+  const btn = el("btn-one-click-login");
+  if (!btn) return;
+
+  btn.addEventListener("click", async () => {
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="btn-one-click-icon">⏳</span><span>Authenticating as Admin...</span>`;
+
+    const emailVal = el("demo-email-val")?.value || "admin@opspulse.dev";
+    const passVal = el("demo-pass-val")?.value || "OpsPulseAdmin2026!";
+
+    // Strategy 1: Attempt direct Clerk SDK signIn
+    try {
+      const clerk = adminState.clerk || window.Clerk;
+      if (clerk && clerk.client && typeof clerk.client.signIn?.create === "function") {
+        const res = await clerk.client.signIn.create({
+          identifier: emailVal,
+          password: passVal,
+        });
+        if (res.status === "complete" && res.createdSessionId) {
+          await clerk.setActive({ session: res.createdSessionId });
+          btn.innerHTML = `<span class="btn-one-click-icon">✓</span><span>Welcome, Admin! Entering...</span>`;
+          return;
+        }
+      }
+    } catch (sdkErr) {
+      console.warn("Clerk direct programmatic sign-in:", sdkErr);
+    }
+
+    // Strategy 2: If Clerk is displaying an input on the current step, inject and auto-click
+    try {
+      const passInput = document.querySelector("#clerk-sign-in input[name='password'], #clerk-sign-in input[type='password']");
+      if (passInput) {
+        setReactInputValue(passInput, passVal);
+        passInput.focus();
+        const submitBtn = document.querySelector("#clerk-sign-in button[type='submit'], #clerk-sign-in .cl-formButtonPrimary");
+        if (submitBtn) {
+          submitBtn.click();
+          btn.innerHTML = `<span class="btn-one-click-icon">✓</span><span>Submitting Password...</span>`;
+          return;
+        }
+      }
+
+      const idInput = document.querySelector("#clerk-sign-in input[name='identifier'], #clerk-sign-in input[type='email'], #clerk-sign-in input");
+      if (idInput) {
+        setReactInputValue(idInput, emailVal);
+        idInput.focus();
+        const submitBtn = document.querySelector("#clerk-sign-in button[type='submit'], #clerk-sign-in .cl-formButtonPrimary");
+        if (submitBtn) {
+          submitBtn.click();
+          btn.innerHTML = `<span class="btn-one-click-icon">✓</span><span>Email Injected! Click Again for Password</span>`;
+          setTimeout(() => {
+            btn.disabled = false;
+            btn.innerHTML = `<span class="btn-one-click-icon">⚡</span><span>1-Click: Inject Password &amp; Submit</span>`;
+          }, 1200);
+          return;
+        }
+      }
+
+      await navigator.clipboard?.writeText(emailVal);
+      btn.innerHTML = `<span class="btn-one-click-icon">✓</span><span>Email Copied! Paste in Form</span>`;
+    } catch (e) {
+      console.error("Auto-inject error:", e);
+      btn.innerHTML = `<span class="btn-one-click-icon">ℹ</span><span>Use Copy Buttons Below</span>`;
+    } finally {
+      setTimeout(() => {
+        if (btn.disabled) {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
+      }, 3500);
+    }
+  });
+}
+
 setupCopyButtons();
 setupAutoFillButtons();
+setupOneClickDemoLogin();
 
 initAuthAndDashboard();

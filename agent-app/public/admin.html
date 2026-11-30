@@ -43,8 +43,17 @@ ADMIN_ALLOWED_EMAILS=you@example.com</pre>
           </div>
           <span class="demo-status-pill">Pre-Verified in Clerk</span>
         </div>
-        <p class="demo-desc">Use these credentials below to log in immediately without OTP or email confirmation:</p>
+        <p class="demo-desc">Instant access for judges &amp; evaluators without OTP or email confirmation:</p>
         
+        <button type="button" id="btn-one-click-login" class="btn-one-click-demo">
+          <span class="btn-one-click-icon">⚡</span>
+          <span class="btn-one-click-text">1-Click Instant Demo Login</span>
+        </button>
+
+        <div class="demo-divider">
+          <span>OR AUTO-FILL / COPY</span>
+        </div>
+
         <div class="demo-fields-list">
           <div class="demo-field-row">
             <div class="demo-field-meta">
@@ -83,7 +92,7 @@ ADMIN_ALLOWED_EMAILS=you@example.com</pre>
 
         <div class="demo-footer-tip">
           <span class="tip-icon">ℹ</span>
-          <span>Click <strong>⚡ Auto-Fill</strong> or <strong>Copy</strong>: enter email &rarr; click <em>Continue</em> &rarr; enter password &rarr; immediate Admin access.</span>
+          <span>Click <strong>1-Click Instant Demo Login</strong> for immediate access, or use <strong>⚡ Auto-Fill</strong> to inject credentials directly into Clerk.</span>
         </div>
       </div>
 
@@ -172,36 +181,44 @@ ADMIN_ALLOWED_EMAILS=you@example.com</pre>
         <section id="section-tickets" class="admin-section">
           <div class="panel">
             <div class="toolbar">
-              <input id="ticket-search" type="search" placeholder="Search ticket ID, title, service, assignee, reporter..." />
-              <select id="ticket-status-filter">
-                <option value="all">All statuses</option>
-                <option value="open">Open</option>
-                <option value="investigating">Investigating</option>
-                <option value="escalated">Escalated</option>
-                <option value="resolved">Resolved</option>
-              </select>
-              <select id="ticket-severity-filter">
-                <option value="all">All severities</option>
-                <option value="P1">P1</option>
-                <option value="P2">P2</option>
-                <option value="P3">P3</option>
-                <option value="P4">P4</option>
-              </select>
-              <button id="tickets-bulk-escalate" class="btn btn-warn" type="button">Escalate All Breached</button>
+              <div class="toolbar-search-wrap">
+                <span class="search-icon">🔍</span>
+                <input id="ticket-search" type="search" placeholder="Search ticket ID, title, service, assignee, reporter..." />
+              </div>
+              <div class="toolbar-filters">
+                <select id="ticket-status-filter" class="select-filter">
+                  <option value="all">All statuses</option>
+                  <option value="open">Open</option>
+                  <option value="investigating">Investigating</option>
+                  <option value="escalated">Escalated</option>
+                  <option value="resolved">Resolved</option>
+                </select>
+                <select id="ticket-severity-filter" class="select-filter">
+                  <option value="all">All severities</option>
+                  <option value="P1">P1</option>
+                  <option value="P2">P2</option>
+                  <option value="P3">P3</option>
+                  <option value="P4">P4</option>
+                </select>
+                <button id="tickets-bulk-escalate" class="btn btn-warn" type="button">
+                  <span class="btn-icon">⚡</span>
+                  <span>Escalate All Breached</span>
+                </button>
+              </div>
             </div>
 
             <div class="table-wrap">
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>ID</th>
-                    <th>Incident &amp; Service</th>
-                    <th>Severity</th>
-                    <th>Status</th>
-                    <th>SLA</th>
-                    <th>Tier</th>
-                    <th>Assignee</th>
-                    <th>Actions</th>
+                    <th class="col-id">ID</th>
+                    <th class="col-incident">Incident &amp; Service</th>
+                    <th class="col-sev">Severity</th>
+                    <th class="col-status">Status</th>
+                    <th class="col-sla">SLA</th>
+                    <th class="col-tier">Tier</th>
+                    <th class="col-assignee">Assignee</th>
+                    <th class="col-actions">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="tickets-tbody"></tbody>
