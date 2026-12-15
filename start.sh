@@ -64,25 +64,21 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-echo "Waiting for Graftcode Gateway /status..."
-READY=0
-for _ in $(seq 1 60); do
-  if curl -fsS "http://127.0.0.1:${GG_PORT}/status" >/dev/null 2>&1; then
-    READY=1
-    break
-  fi
-  if ! kill -0 "$GG_PID" 2>/dev/null; then
-    echo "ERROR: Graftcode Gateway exited prematurely." >&2
-    exit 1
-  fi
-  sleep 0.5
-done
+# Wait in background so Render detects the Node HTTP port immediately
+(
+  for _ in $(seq 1 180); do
+    if curl -fsS "http://127.0.0.1:${GG_PORT}/status" >/dev/null 2>&1; then
+      echo "Graftcode MCP ready at ${GRAFTCODE_MCP_URL}"
+      exit 0
+    fi
+    if ! kill -0 "$GG_PID" 2>/dev/null; then
+      echo "ERROR: Graftcode Gateway exited prematurely." >&2
+      exit 1
+    fi
+    sleep 1
+  done
+  echo "WARNING: Graftcode Gateway still initializing after 180s." >&2
+) &
 
-if [ "$READY" -ne 1 ]; then
-  echo "ERROR: Graftcode Gateway did not become ready on port ${GG_PORT}." >&2
-  exit 1
-fi
-
-echo "Graftcode MCP ready at ${GRAFTCODE_MCP_URL}"
 echo "Starting OpsPulse UI on port ${PORT}..."
 exec node ./agent-app/dist/server.js
