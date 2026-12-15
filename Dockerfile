@@ -7,9 +7,10 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends curl ca-certificates bash \
   && rm -rf /var/lib/apt/lists/*
 
-# Install Graftcode Gateway CLI (gg) for Linux
-RUN curl -fsSL https://grft.dev/get | bash \
-  && ln -sf /root/.local/bin/gg /usr/local/bin/gg || true
+# Install Graftcode Gateway CLI (gg) for Linux non-interactively
+RUN curl -fsSL https://grft.dev/get | bash -s -- get gg \
+  && chmod +x /app/gg \
+  && ln -sf /app/gg /usr/local/bin/gg
 
 # Build backend-ops
 COPY backend-ops/package*.json ./backend-ops/

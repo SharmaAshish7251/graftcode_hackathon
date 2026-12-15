@@ -21,13 +21,18 @@ if [ -z "$GG_BIN" ] && [ -x "./gg" ]; then
   GG_BIN="./gg"
 fi
 if [ -z "$GG_BIN" ]; then
-  echo "Graftcode Gateway (gg) not found; installing..."
-  curl -fsSL https://grft.dev/get | bash
+  echo "Graftcode Gateway (gg) not found; installing non-interactively..."
+  curl -fsSL https://grft.dev/get | bash -s -- get gg
+  chmod +x ./gg 2>/dev/null || true
   export PATH="${HOME}/.local/bin:/usr/local/bin:${PATH}"
-  GG_BIN="$(command -v gg || true)"
+  if [ -x "./gg" ]; then
+    GG_BIN="./gg"
+  else
+    GG_BIN="$(command -v gg || true)"
+  fi
 fi
 if [ -z "$GG_BIN" ]; then
-  echo "ERROR: Graftcode Gateway binary (gg) not found in PATH." >&2
+  echo "ERROR: Graftcode Gateway binary (gg) not found after install." >&2
   exit 1
 fi
 
