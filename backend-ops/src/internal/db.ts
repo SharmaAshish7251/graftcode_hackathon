@@ -2,7 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import initSqlJs, { Database, SqlValue } from "sql.js";
 
-const DATA_DIR = path.resolve(__dirname, "../../data");
+const DATA_DIR = process.env.OPSPULSE_DATA_DIR
+  ? path.resolve(process.env.OPSPULSE_DATA_DIR)
+  : path.resolve(__dirname, "../../data");
 const DB_FILE = path.join(DATA_DIR, "ops.sqlite");
 
 let dbInstance: Database | null = null;

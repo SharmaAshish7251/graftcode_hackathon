@@ -1,0 +1,15 @@
+node_modules
+*/node_modules
+dist
+*/dist
+.git
+.env
+.env.*
+key.txt
+gg.exe
+.graftcode
+.clerk
+*.sqlite
+*.sqlite3
+*.db
+*.log

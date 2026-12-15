@@ -14,7 +14,7 @@ net.setDefaultAutoSelectFamily(false);
 dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 
 const MCP_URL = (process.env.GRAFTCODE_MCP_URL || "http://localhost:8080/mcp").trim();
-const PORT = Number(process.env.AGENT_UI_PORT || 3000);
+const PORT = Number(process.env.PORT || process.env.AGENT_UI_PORT || 3000);
 const PUBLIC_DIR = path.resolve(__dirname, "../public");
 const CLERK_DIST_DIR = path.resolve(__dirname, "../node_modules/@clerk/clerk-js/dist");
 
