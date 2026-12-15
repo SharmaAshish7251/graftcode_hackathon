@@ -1,11 +1,12 @@
 # OpsPulse — AI Incident & Support Ops Commander
 
 **Hackathon:** Build with GraftCode  
-**Track:** Track 1 — AI Agents & MCP (**Problem Statement PS11**)
+**Track:** Track 1 — AI Agents & MCP (**Problem Statement PS11**)  
+**Live Demo:** https://graftcode-hackathon.onrender.com/ (Admin Console: https://graftcode-hackathon.onrender.com/admin)
 
 OpsPulse is an autonomous SRE Incident & Support Operations application powered by **Graftcode Gateway (`gg`)**. Plain TypeScript/Node.js static methods in `backend-ops/` are hosted directly by Graftcode Gateway, which automatically discovers them and exposes a live **Model Context Protocol (`/mcp`)** server—with **zero custom MCP tool wrappers, zero REST controllers, and zero OpenAPI glue**.
 
-> 📖 **Deep-Dive Documentation:** See **[`GRAFTCODE.md`](GRAFTCODE.md)** for a dedicated breakdown of how GraftCode powers this project, including architecture diagrams, binary runtime specs, and method-to-tool mappings.
+> 📖 **Deep-Dive Documentation:** See **[`GRAFTCODE_features_used_in_project.md`](GRAFTCODE_features_used_in_project.md)** for a dedicated breakdown of how GraftCode powers this project, including architecture diagrams, binary runtime specs, and method-to-tool mappings.
 
 ---
 
@@ -66,7 +67,7 @@ If you want to clone, run, and evaluate OpsPulse, follow these 3 simple steps:
 ### How Graftcode Eliminates Boilerplate
 1. **[`backend-ops/src/services/IncidentOpsService.ts`](backend-ops/src/services/IncidentOpsService.ts)** defines 12 plain `static` methods backed by persistent SQLite storage (`backend-ops/data/ops.sqlite` via `sql.js`):
    - `createTicket` — creates an incident, assigns SLA target (`P1=15m`, `P2=60m`, `P3=240m`, `P4=1440m`), logs audit event
-   - `listTickets` — filters incidents by status and severity, sorted by urgency
+   - `listTickets` — filters incidents by status and severity, sorted newest created first
    - `getTicketDetails` — returns ticket state + chronological audit timeline
    - `triageAndAssign` — updates confirmed severity/SLA, assigns an on-call engineer, records triage notes
    - `checkSlaBreaches` — scans active tickets for `BREACHED` and `AT_RISK` (`<= 15m`) deadlines
@@ -251,6 +252,41 @@ Bridge via `mcp-remote`:
   }
 }
 ```
+
+---
+
+## Deploying to Render
+
+OpsPulse includes [`start.sh`](start.sh), [`Dockerfile`](Dockerfile), and [`render.yaml`](render.yaml) for cloud deployment on Render (either **Node** runtime or **Docker / Blueprint**).
+
+### Option A: Render Web Service (Node Runtime)
+- **Language:** `Node`
+- **Build Command:**
+  ```bash
+  npm --prefix backend-ops install && npm --prefix backend-ops run build && npm --prefix agent-app install && npm --prefix agent-app run build
+  ```
+- **Start Command:**
+  ```bash
+  bash ./start.sh
+  ```
+- **Health Check Path:** `/api/health`
+
+[`start.sh`](start.sh) automatically downloads the Linux `gg` binary from `grft-dev/graftcode-gateway` releases (non-interactively, with no `/dev/tty` dependency), starts Graftcode Gateway on port `8080`, and launches `agent-app` immediately on Render's injected `$PORT`.
+
+### Option B: Render Blueprint / Docker
+- Choose **New → Blueprint** in Render (uses [`render.yaml`](render.yaml) and [`Dockerfile`](Dockerfile)), or set **Language** to `Docker`.
+
+### Required Render Environment Variables
+- `GC_PROJECT_KEY`
+- `GEMINI_API_KEY`
+- `GEMINI_MODEL` = `gemini-3.5-flash-lite`
+- `CLERK_PUBLISHABLE_KEY`
+- `CLERK_SECRET_KEY`
+- `GRAFTCODE_MCP_URL` = `http://127.0.0.1:8080/mcp`
+- *(Optional)* `OPSPULSE_DATA_DIR` = `/var/data` (if using a Render Persistent Disk for `ops.sqlite`)
+- *(Optional)* `ADMIN_ALLOWED_EMAILS` = comma-separated admin emails
+
+After deploying, add your `https://<your-app>.onrender.com` URL to your **Clerk Dashboard** allowed origins / redirect URLs so `/admin` authentication works on the live domain.
 
 ---
 
