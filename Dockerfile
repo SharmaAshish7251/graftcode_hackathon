@@ -7,10 +7,15 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends curl ca-certificates bash \
   && rm -rf /var/lib/apt/lists/*
 
-# Install Graftcode Gateway CLI (gg) for Linux non-interactively
-RUN curl -fsSL https://grft.dev/get | bash -s -- get gg \
-  && chmod +x /app/gg \
-  && ln -sf /app/gg /usr/local/bin/gg
+# Install Graftcode Gateway CLI (gg) directly from GitHub Releases (no TTY needed)
+RUN ARCH="$(dpkg --print-architecture)" \
+  && TMP_DIR="$(mktemp -d)" \
+  && curl -fsSL "https://github.com/grft-dev/graftcode-gateway/releases/latest/download/gg_linux_${ARCH}.tar.gz" -o "${TMP_DIR}/gg.tar.gz" \
+  && tar -xzf "${TMP_DIR}/gg.tar.gz" -C "${TMP_DIR}" \
+  && FOUND_GG="$(find "${TMP_DIR}" -type f -name gg | head -n 1)" \
+  && mv "${FOUND_GG}" /usr/local/bin/gg \
+  && chmod +x /usr/local/bin/gg \
+  && rm -rf "${TMP_DIR}"
 
 # Build backend-ops
 COPY backend-ops/package*.json ./backend-ops/

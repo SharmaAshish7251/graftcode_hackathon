@@ -21,15 +21,25 @@ if [ -z "$GG_BIN" ] && [ -x "./gg" ]; then
   GG_BIN="./gg"
 fi
 if [ -z "$GG_BIN" ]; then
-  echo "Graftcode Gateway (gg) not found; installing non-interactively..."
-  curl -fsSL https://grft.dev/get | bash -s -- get gg
-  chmod +x ./gg 2>/dev/null || true
-  export PATH="${HOME}/.local/bin:/usr/local/bin:${PATH}"
-  if [ -x "./gg" ]; then
-    GG_BIN="./gg"
-  else
-    GG_BIN="$(command -v gg || true)"
+  echo "Graftcode Gateway (gg) not found; downloading Linux binary..."
+  ARCH_RAW="$(uname -m)"
+  case "$ARCH_RAW" in
+    aarch64|arm64) GG_ARCH="arm64" ;;
+    *) GG_ARCH="amd64" ;;
+  esac
+  TMP_DIR="$(mktemp -d)"
+  curl -fsSL "https://github.com/grft-dev/graftcode-gateway/releases/latest/download/gg_linux_${GG_ARCH}.tar.gz" -o "${TMP_DIR}/gg.tar.gz"
+  tar -xzf "${TMP_DIR}/gg.tar.gz" -C "${TMP_DIR}"
+  FOUND_GG="$(find "${TMP_DIR}" -type f -name gg | head -n 1 || true)"
+  if [ -z "$FOUND_GG" ]; then
+    echo "ERROR: Could not locate gg binary inside archive." >&2
+    rm -rf "${TMP_DIR}"
+    exit 1
   fi
+  mv "$FOUND_GG" ./gg
+  chmod +x ./gg
+  rm -rf "${TMP_DIR}"
+  GG_BIN="./gg"
 fi
 if [ -z "$GG_BIN" ]; then
   echo "ERROR: Graftcode Gateway binary (gg) not found after install." >&2
